@@ -36,16 +36,16 @@ passed in (which must have been constructed by the make-event-loop
 procedure), or if no argument is passed (or #f is passed), a new event
 loop will be constructed for you as the default, which can be accessed
 via the get-default-event-loop procedure.  The default loop variable
-is not a a parameter - it is intended that the default event loop is
-the same for every thread in the program, and that the default event
-loop would normally run in the thread with which the program started.
-This procedure is not thread safe - if it might be called by a
-different thread from others which might access the default event
-loop, then external synchronization may be required.  However, that
-should not normally be an issue.  The normal course would be to call
-this procedure once only on program start up, before other threads
-have started.  It is usually a mistake to call this procedure twice:
-if there are asynchronous events pending (that is, if event-loop-run!
+is not a parameter - it is intended that the default event loop is the
+same for every thread in the program, and that the default event loop
+would normally run in the thread with which the program started.  This
+procedure is not thread safe - if it might be called by a different
+thread from others which might access the default event loop, then
+external synchronization may be required.  However, that should not
+normally be an issue.  The normal course would be to call this
+procedure once only on program start up, before other threads have
+started.  It is usually a mistake to call this procedure twice: if
+there are asynchronous events pending (that is, if event-loop-run!
 has not returned) you will probably not get the results you expect.
 
 ***
@@ -276,9 +276,6 @@ Exceptions arising during execution of the task, if not caught by a
 handler procedure, will terminate the program.  Exceptions thrown by
 the handler procedure will propagate out of event-loop-run!.
 
-See the introductory remarks about running worker threads on chez
-scheme with an event loop.
-
 Here is an example of the use of await-task-in-thread!:
 
 ```scheme
@@ -383,8 +380,9 @@ time by calling event-loop-remove-read-watch! in the waitable
 procedure.  If 'file' is a buffered port, buffering will be taken into
 account in indicating whether a read can be made without blocking (but
 on a buffered port, for efficiency purposes each read operation in
-response to this watch should usually exhaust the buffer by calling
-drain-input or by looping on char-ready?).
+response to this watch should usually exhaust the buffer by looping on
+char-ready? or input-port-ready?, or by using chez scheme's various
+multi-byte/character reading procedures on non-blocking ports).
 
 This procedure is mainly intended as something from which higher-level
 asynchronous file operations can be constructed, such as the
