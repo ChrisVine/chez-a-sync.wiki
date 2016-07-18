@@ -281,10 +281,10 @@ Here is an example of the use of await-task-in-thread!:
 ```scheme
 (set-default-event-loop!) ;; if none has yet been set
 (a-sync (lambda (await resume)
-          (simple-format #t "1 + 1 is ~A\n"
-                         (await-task-in-thread! await resume
-                                                (lambda ()
-                                                  (+ 1 1))))
+          (format #t "1 + 1 is ~A\n"
+                  (await-task-in-thread! await resume
+                                         (lambda ()
+                                           (+ 1 1))))
           (event-loop-quit!)))
 (event-loop-block! #t) ;; because the task runs in another thread
 (event-loop-run!)
@@ -321,10 +321,10 @@ Here is an example of the use of await-task!:
 ```scheme
 (set-default-event-loop!) ;; if none has yet been set
 (a-sync (lambda (await resume)
-          (simple-format #t "1 + 1 is ~A\n"
-                         (await-task! await resume
-                                      (lambda ()
-                                        (+ 1 1))))))
+          (format #t "1 + 1 is ~A\n"
+                  (await-task! await resume
+                               (lambda ()
+                                 (+ 1 1))))))
 (event-loop-run!)
 ```
 
@@ -354,12 +354,12 @@ Here is an example of the use of event-timeout!:
 ```scheme
 (set-default-event-loop!) ;; if none has yet been set
 (a-sync (lambda (await resume)
-          (simple-format #t
-                         "Timeout ~A\n"
-                         (await-timeout! await resume
-                                         100
-                                         (lambda ()
-                                           "expired")))))
+          (format #t
+                  "Timeout ~A\n"
+                  (await-timeout! await resume
+                                  100
+                                  (lambda ()
+                                    "expired")))))
 (event-loop-run!)
 ```
 
@@ -484,10 +484,10 @@ Here is an example of the use of await-getline!:
 (set-default-event-loop!) ;; if none has yet been set
 (a-sync (lambda (await resume)
           (display "Enter a line of text at the keyboard\n")
-          (simple-format #t
-                         "The line was: ~A\n"
-                         (await-getline! await resume
-                                         (open-input-file "/dev/tty")))))
+          (format #t
+                  "The line was: ~A\n"
+                  (await-getline! await resume
+                                  (open-input-file "/dev/tty")))))
 (event-loop-run!)
 ```
 
@@ -539,9 +539,9 @@ keyboard has no end-of-file, use Ctrl-C to exit this code snippet):
             (await-geteveryline! await resume
                                  port
                                  (lambda (line)
-                                   (simple-format #t
-                                                  "The line was: ~A\n"
-                                                  line))))))
+                                   (format #t
+                                           "The line was: ~A\n"
+                                           line))))))
 (event-loop-run!)
 ```
 
@@ -601,9 +601,9 @@ Here is an example of the use of await-getsomelines!:
                                  (lambda (line k)
                                    (when (string=? line "")
                                          (k #f))
-                                   (simple-format #t
-                                                  "The line was: ~A\n"
-                                                  line))))))
+                                   (format #t
+                                           "The line was: ~A\n"
+                                           line))))))
 (event-loop-run!)
 ```
 
