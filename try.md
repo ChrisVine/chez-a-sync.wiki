@@ -55,10 +55,10 @@ Here is an example of the use of try:
 
 ```scheme
 (display (try (display "In outer try form\n")
-	      (try (display "In inner try form\n")
-		   (raise 'five)
-		   (except c
-			   [(eq? c 'six) 6]))
-	      (except c
-		      [(eq? c 'five) 5])))
+              (try (display "In inner try form\n")
+                   (raise 'five)
+                   (except c
+                           [(eq? c 'six) 6]))
+              (except c
+                      [(eq? c 'five) 5])))
 ```
