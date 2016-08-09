@@ -7,3 +7,4 @@
 * [[(a-sync coroutines)|coroutines]]
 * [[(a-sync event-loop)|event loop]]
 * [[(a-sync compose)|compose]]
+* [[(a-sync try)|try]]
