@@ -257,6 +257,7 @@ default event loop.  It may be called by any thread.
 
 ***
 `(event-loop-tasks [loop])`
+
 This procedure returns the number of callbacks posted to an event loop
 with the event-post! procedure which at the time still remain queued
 for execution.  Amongst other things, it can be used by a calling
@@ -266,8 +267,8 @@ see the documentation on make-event-loop for further details.
 
 The 'el' (event loop) argument is optional: this procedure operates on
 the event loop passed in as an argument, or if none is passed (or #f
-is passed), on the default event loop.  This procedure is thread safe
-- any thread may call it.
+is passed), on the default event loop.  This procedure is thread safe -
+any thread may call it.
 
 This procedure is first available in version 0.4 of this library.
 
