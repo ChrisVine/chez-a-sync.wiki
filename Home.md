@@ -10,3 +10,5 @@ The chez-a-sync package is provided in four library files:
 * [[(a-sync event-loop)|event loop]] - provides an event loop for asynchronous events
 * [[(a-sync compose)|compose]] - provides the compose-a-sync macro interface for the a-sync coroutines
 * [[(a-sync try)|try]] - provides the try macro interface for dealing with exceptions
+
+For an overview of the operation of this package, see the [[general overview|overview]]

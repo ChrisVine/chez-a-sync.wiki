@@ -391,3 +391,6 @@ or this, to loop asynchronously with a series of results:
 (event-loop-block! #t) ;; worker thread in operation
 (event-loop-run!)
 ```
+
+For a further overview of the operation of 'a-sync', see the
+[[general overview|overview]]
