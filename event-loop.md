@@ -9,23 +9,41 @@ event loops are entirely single threaded.
 However, the event loop provided by this library file does support
 multiple threads.  Most of the event loop procedures in this library
 file are thread safe and may be called in any thread.  The thread safe
-procedures are event-loop-run!  (as mentioned, this will cause the
+procedures are event-loop-run! (as mentioned, this will cause the
 event loop to run in the thread which calls it), event-loop-block!,
-event-loop-quit!, event-post!, event-loop-add-read-watch!,
-event-loop-add-write-watch!, event-loop-remove-read-watch!,
-event-loop-remove-write-watch!, timeout-post! and timeout-remove!.  In
-particular, event-post! allows worker threads to post an event to an
-event loop, say with the result of a computation, so that the event
-callback will execute in the event loop thread.
+event-loop-quit!, event-post!, event-loop-tasks,
+event-loop-add-read-watch!, event-loop-add-write-watch!,
+event-loop-remove-read-watch!, event-loop-remove-write-watch!,
+timeout-post! and timeout-remove!.  In particular, event-post! allows
+worker threads to post an event to an event loop, say with the result
+of a computation, so that the event callback will execute in the event
+loop thread.
 
 The file watches provided by this library file uses chez scheme's FFI
 to call a wrapper for the poll() system call.  This has the
 consequence that in linux poll() applied to sockets can give rise to
 spurious wake-ups, which means that it may be best with sockets to set
-the socket as non-blocking to prevent a blocking read where it is not
-expected.  Non-blocking ports are handled correctly by the
-await-getline!, await-geteveryline! and await-getsomelines!
-procedures.
+the socket as non-blocking to prevent a blocking read or write where
+it is not expected.  Non-blocking ports are handled correctly by the
+await-getline!, await-geteveryline!, await-getsomelines! and
+await-put-string! procedures.
+
+Where a file watch on a file descriptor or port has been added with
+event-loop-add-read-watch! or event-loop-add-write-watch!, the event
+loop should be treated as owning the status of the port concerned
+until it has subsequently been removed with
+event-loop-remove-read-watch! or event-loop-remove-write-watch!.  This
+is because, if the port concerned is closed (say by calling
+close-port, close-input-port or close-output-port) before its watch
+has been removed from the event loop, and the underlying file
+descriptor value is then reused by the operating system, there may be
+a phantom watch on the new descriptor with an associated attempted
+read or write on a closed port.  Also note that if a worker thread
+other than the event loop thread removes the watch and immediately
+follows it with a close of the port concerned, the file watch callback
+may be called once in consequence, so in such a case either the
+callback should be ready to handle a possibly closed port or the
+worker thread should post the closing as an event using event-post!.
 
 This library file provides the following procedures:
 
@@ -141,9 +159,7 @@ char-ready? or input-port-ready?, or by using chez scheme's various
 multi-byte/character reading procedures on non-blocking ports).
 
 This procedure should not throw an exception unless memory is
-exhausted.  If 'proc' throws, say because of port errors, and the
-exception is not caught locally, it will propagate out of
-event-loop-run!.
+exhausted.
 
 ***
 `(event-loop-add-write-watch! file proc [loop])`
@@ -180,14 +196,13 @@ if the size of the buffer is greater than the number of characters
 that the file can receive without blocking, blocking might still
 occur.  Therefore, this procedure will generally work best with
 unbuffered ports (say by using the open-file-output-port procedure
-with a buffer-mode of none), or with ports which have been set
-non-blocking so that a partial write is possible without blocking the
-writer.
+with a buffer-mode of none or by applying the
+set-textual-port-output-size! procedure to the port with a value of
+0), or with ports which have been set non-blocking so that a partial
+write is possible without blocking the writer.
 
 This procedure should not throw an exception unless memory is
-exhausted.  If 'proc' throws, say because of port errors, and the
-exception is not caught locally, it will propagate out of
-event-loop-run!.
+exhausted.
 
 ***
 `(event-loop-remove-read-watch! file [loop])`
@@ -882,6 +897,7 @@ may break resource management which uses rethrows or dynamic winds).
 
 Here is an example of the use of await-geteveryline! (because the
 keyboard has no end-of-file, use Ctrl-C to exit this code snippet):
+
 ```scheme
 (set-default-event-loop!) ;; if none has yet been set
 (a-sync (lambda (await resume)
@@ -941,6 +957,7 @@ incompatible with asynchronous event handling using this procedure and
 may break resource management which uses rethrows or dynamic winds).
 
 Here is an example of the use of await-getsomelines!:
+
 ```scheme
 (set-default-event-loop!) ;; if none has yet been set
 (a-sync (lambda (await resume)
@@ -988,6 +1005,67 @@ This procedure should not throw an exception unless memory is
 exhausted.  If 'proc' throws, say because of port errors, and the
 exception is not caught locally, it will propagate out of
 event-loop-run!.
+
+As an example of how to use a-sync-write-watch!, here is the
+implementation of await-put-string!:
+
+```scheme
+(define await-put-string! 
+  (case-lambda
+    [(await resume port text) (await-put-string! await resume #f port text)]
+    [(await resume loop port text)
+     (define length (string-length text))
+     (define index 0)
+     (a-sync-write-watch! resume
+                          port
+                          (lambda (status)
+                            (set! index (+ index (put-string-some port
+                                                                  text
+                                                                  index
+                                                                  (- length index))))
+                            (if (< index length)
+                                'more
+                                #f))
+                          loop)
+     (let next ((res (await)))
+       (if (eq? res 'more)
+           (next (await))
+           (event-loop-remove-write-watch! port loop)))]))
+```
+
+***
+`(await-put-string! await resume [loop] port text)`
+
+This is a convenience procedure for use in an event loop, which will
+start a write watch on 'port' for writing a string to the port.  It
+calls 'await' while waiting for output to become available.  Provided
+'port' is a non-blocking port, the event loop will not be blocked by
+this procedure even if only individual characters can be written at
+any one time.  It is intended to be called in a waitable procedure
+invoked by a-sync, and this procedure is implemented using
+a-sync-write-watch!.  The 'loop' argument is optional: this procedure
+operates on the event loop passed in as an argument, or if none is
+passed (or #f is passed), on the default event loop.
+
+'port' must be non-blocking (say by applying set-port-nonblocking! to
+the port), or this procedure may block the event loop when writing.
+In addition, it should be unbuffered (say by applying the
+set-textual-port-output-size! procedure to the port with a value of
+0), or any buffer flushing operation may also block.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the event loop runs.
+
+Exceptions may propagate out of this procedure if they arise while
+setting up (that is, before the first call to 'await' is made),
+which shouldn't happen unless memory is exhausted.  Subsequent
+exceptions (say, because of port errors) will propagate out of
+event-loop-run!.
+
+This procedure is first available in version 0.7 of this library.
+
+An example of the use of this procedure can be found in the
+example-socket.ss file in the docs directory.
 
 ***
 `(make-pipe [read-buffer-mode [write-buffer-mode [transcoder]]])`
