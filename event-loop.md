@@ -819,8 +819,9 @@ implementation of await-getline!:
 This is a convenience procedure for use with an event loop, which will
 start a read watch on 'port' for a line of input.  It calls 'await'
 while waiting for input and will return the line of text received
-(without the terminating '\n' character).  'port' must be a textual
-port.  The event loop will not be blocked by this procedure even if
+(without the terminating '\n' character).  'port' should be a textual
+port and should be non-blocking.  Provided 'port' is a non-blocking
+port, the event loop will not be blocked by this procedure even if
 only individual characters are available at any one time.  It is
 intended to be called in a waitable procedure invoked by a-sync, and
 this procedure is implemented using a-sync-read-watch!.  If an
@@ -840,8 +841,6 @@ Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), which
 shouldn't happen unless memory is exhausted.  Subsequent exceptions
 (say, because of port errors) will propagate out of event-loop-run!.
-Exceptions raised by 'proc', if not caught locally, will also
-propagate out of event-loop-run!.
 
 Here is an example of the use of await-getline!:
 
@@ -864,17 +863,18 @@ start a read watch on 'port' for lines of input.  It calls 'await'
 while waiting for input and will apply 'proc' to every complete line
 of text received (without the terminating '\n' character).  'proc'
 should be a procedure taking a string as its only argument.  'port'
-should be a textual port.
+should be a textual port and should be non-blocking.
 
-The event loop will not be blocked by this procedure even if only
-individual characters are available at any one time.  It is intended
-to be called in a waitable procedure invoked by a-sync, and this
-procedure is implemented using a-sync-read-watch!.  Unlike the
-await-getline! procedure, the watch will continue after a line of text
-has been received in order to receive further lines.  The watch will
-not end until end-of-file or an exceptional condition ('excpt) is
-reached.  In the event of that happening, this procedure will end and
-return an end-of-file object or #f respectively.
+Provided 'port' is a non-blocking port, the event loop will not be
+blocked by this procedure even if only individual characters are
+available at any one time.  It is intended to be called in a waitable
+procedure invoked by a-sync, and this procedure is implemented using
+a-sync-read-watch!.  Unlike the await-getline! procedure, the watch
+will continue after a line of text has been received in order to
+receive further lines.  The watch will not end until end-of-file or an
+exceptional condition ('excpt) is reached.  In the event of that
+happening, this procedure will end and return an end-of-file object or
+#f respectively.
 
 The 'loop' argument is optional: this procedure operates on the event
 loop passed in as an argument, or if none is passed (or #f is passed),
@@ -927,17 +927,18 @@ It calls 'await' while waiting for input and will apply 'proc' to any
 complete line of text received (without the terminating '\n'
 character).  'proc' should be a procedure taking two arguments, a
 string as the first argument containing the line of text read, and an
-escape continuation as its second.  'port' should be a textual port.
+escape continuation as its second.  'port' should be a textual port
+and should be non-blocking.
 
-The event loop will not be blocked by this procedure even if only
-individual characters are available at any one time.  It is intended
-to be called in a waitable procedure invoked by a-sync.  This
-procedure is implemented using a-sync-read-watch!.  The watch will not
-end until end-of-file or an exceptional condition ('excpt) is reached,
-which would cause this procedure to end and return an end-of-file
-object or #f respectively, or until the escape continuation is
-invoked, in which case the value passed to the escape continuation
-will be returned.
+Provided 'port' is a non-blocking port, the event loop will not be
+blocked by this procedure even if only individual characters are
+available at any one time.  It is intended to be called in a waitable
+procedure invoked by a-sync.  This procedure is implemented using
+a-sync-read-watch!.  The watch will not end until end-of-file or an
+exceptional condition ('excpt) is reached, which would cause this
+procedure to end and return an end-of-file object or #f respectively,
+or until the escape continuation is invoked, in which case the value
+passed to the escape continuation will be returned.
 
 The 'loop' argument is optional: this procedure operates on the event
 loop passed in as an argument, or if none is passed (or #f is passed),
@@ -950,6 +951,8 @@ Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), which
 shouldn't happen unless memory is exhausted.  Subsequent exceptions
 (say, because of port errors) will propagate out of event-loop-run!.
+Exceptions raised by 'proc', if not caught locally, will also
+propagate out of event-loop-run!.
 
 If a continuable exception propagates out of this procedure, it will
 be converted into a non-continuable one (continuable exceptions are
@@ -973,6 +976,155 @@ Here is an example of the use of await-getsomelines!:
                                            line))))))
 (event-loop-run!)
 ```
+
+***
+`(await-getblock! await resume [loop] port size)`
+
+This is a convenience procedure for use with an event loop, which will
+start a read watch on 'port' for a block of data, such as a binary
+record, of size 'size'.  It calls 'await' while waiting for input and
+will return a pair, normally comprising as its car a bytevector of
+length 'size' containing the data, and as its cdr the number of bytes
+received (which will be the same as 'size' unless an end-of-file
+object was encountered part way through receiving the data).  'port'
+should be a binary port and should be non-blocking.
+
+Provided 'port' is a non-blocking port, the event loop will not be
+blocked by this procedure even if only individual bytes are available
+at any one time.  It is intended to be called in a waitable procedure
+invoked by a-sync.  This procedure is implemented using
+a-sync-read-watch!.
+
+If an exceptional condition ('excpt) is encountered, a pair comprising
+(#f . #f) will be returned.  As mentioned above, if an end-of-file
+object is encountered after receipt of some but not 'size' bytes, then
+a bytevector of length 'size' will be returned as car and the actual
+(lesser) number of bytes inserted in it as cdr.  If an end-of-file
+object is encountered without any bytes of data, a pair with
+eof-object as car and #f as cdr will be returned.
+
+The 'loop' argument is optional: this procedure operates on the event
+loop passed in as an argument, or if none is passed (or #f is passed),
+on the default event loop.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the event loop runs.
+
+Exceptions may propagate out of this procedure if they arise while
+setting up (that is, before the first call to 'await' is made), which
+shouldn't happen unless memory is exhausted.  Subsequent exceptions
+(say, because of port errors) will propagate out of event-loop-run!.
+
+This procedure is first available in version 0.8 of this library.
+
+***
+`(await-geteveryblock! await resume [loop] port size proc)`
+
+This is a convenience procedure for use with an event loop, which will
+start a read watch on 'port' for blocks of data, such as binary
+records, of size 'size'.  It calls 'await' while waiting for input and
+will apply 'proc' to any block of data received.  'proc' should be a
+procedure taking two arguments, first a bytevector of length 'size'
+containing the block of data read and second the size of the block of
+data placed in the bytevector.  The value passed as the size of the
+block of data placed in the bytevector will always be the same as
+'size' unless end-of-file has been encountered after receiving only a
+partial block of data.  'port' should be a binary port and should be
+non-blocking.
+
+Provided 'port' is a non-blocking port, the event loop will not be
+blocked by this procedure even if only individual bytes are available
+at any one time.  It is intended to be called in a waitable procedure
+invoked by a-sync.  This procedure is implemented using
+a-sync-read-watch!.  Unlike the await-getblock!  procedure, the watch
+will continue after a complete block of data has been received in
+order to receive further blocks.  The watch will not end until
+end-of-file or an exceptional condition ('excpt) is reached.  In the
+event of that happening, this procedure will end and return an
+end-of-file object or #f respectively.
+
+For efficiency reasons, this procedure passes its internal bytevector
+buffer to 'proc' as proc's first argument and, when 'proc' returns,
+re-uses it.  Therefore, if 'proc' stores its first argument for use
+after 'proc' has returned, it should store it by copying it.
+
+The 'loop' argument is optional: this procedure operates on the event
+loop passed in as an argument, or if none is passed (or #f is passed),
+on the default event loop.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the event loop runs.
+
+Exceptions may propagate out of this procedure if they arise while
+setting up (that is, before the first call to 'await' is made), which
+shouldn't happen unless memory is exhausted.  Subsequent exceptions
+(say, because of port errors) will propagate out of event-loop-run!.
+Exceptions raised by 'proc', if not caught locally, will also
+propagate out of event-loop-run!.
+
+If a continuable exception propagates out of this procedure, it will
+be converted into a non-continuable one (continuable exceptions are
+incompatible with asynchronous event handling using this procedure and
+may break resource management which uses rethrows or dynamic winds).
+
+This procedure is first available in version 0.8 of this library.
+
+***
+`(await-getsomeblocks! await resume [loop] port size proc)`
+
+This is a convenience procedure for use with an event loop, which does
+the same as await-geteveryblock!, except that it provides a third
+argument to 'proc', namely an escape continuation which can be invoked
+by 'proc' to cause the procedure to return before end-of-file is
+reached.  Behavior is identical to await-geteveryblock! if the
+continuation is not invoked.
+
+This procedure will start a read watch on 'port' for blocks of data,
+such as binary records, of size 'size'.  It calls 'await' while
+waiting for input and will apply 'proc' to any block of data received.
+'proc' should be a procedure taking three arguments, first a
+bytevector of length 'size' containing the block of data read, second
+the size of the block of data placed in the bytevector and third an
+escape continuation.  The value passed as the size of the block of
+data placed in the bytevector will always be the same as 'size' unless
+end-of-file has been encountered after receiving only a partial block
+of data.  'port' should be a binary port and should be non-blocking.
+
+Provided 'port' is a non-blocking port, the event loop will not be
+blocked by this procedure even if only individual bytes are available
+at any one time.  It is intended to be called in a waitable procedure
+invoked by a-sync.  This procedure is implemented using
+a-sync-read-watch!.  The watch will not end until end-of-file or an
+exceptional condition ('excpt) is reached, which would cause this
+procedure to end and return an end-of-file object or #f respectively,
+or until the escape continuation is invoked, in which case the value
+passed to the escape continuation will be returned.
+
+For efficiency reasons, this procedure passes its internal bytevector
+buffer to 'proc' as proc's first argument and, when 'proc' returns,
+re-uses it.  Therefore, if 'proc' stores its first argument for use
+after 'proc' has returned, it should store it by copying it.
+
+The 'loop' argument is optional: this procedure operates on the event
+loop passed in as an argument, or if none is passed (or #f is passed),
+on the default event loop.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the event loop runs.
+
+Exceptions may propagate out of this procedure if they arise while
+setting up (that is, before the first call to 'await' is made), which
+shouldn't happen unless memory is exhausted.  Subsequent exceptions
+(say, because of port errors) will propagate out of event-loop-run!.
+Exceptions raised by 'proc', if not caught locally, will also
+propagate out of event-loop-run!.
+
+If a continuable exception propagates out of this procedure, it will
+be converted into a non-continuable one (continuable exceptions are
+incompatible with asynchronous event handling using this procedure and
+may break resource management which uses rethrows or dynamic winds).
+
+This procedure is first available in version 0.8 of this library.
 
 ***
 `(a-sync-write-watch! resume file proc [loop])`
@@ -1007,22 +1159,24 @@ exception is not caught locally, it will propagate out of
 event-loop-run!.
 
 As an example of how to use a-sync-write-watch!, here is the
-implementation of await-put-string!:
+implementation of await-put-bytevector!:
 
 ```scheme
-(define await-put-string! 
+(define await-put-bytevector!
   (case-lambda
-    [(await resume port text) (await-put-string! await resume #f port text)]
-    [(await resume loop port text)
-     (define length (string-length text))
+    [(await resume port bv) (await-put-string! await resume #f port bv)]
+    [(await resume loop port bv)
+     (define length (bytevector-length bv))
      (define index 0)
+     (define fd (port-file-descriptor port))
+     (raise-exception-if-regular-file fd)
      (a-sync-write-watch! resume
                           port
                           (lambda (status)
-                            (set! index (+ index (put-string-some port
-                                                                  text
-                                                                  index
-                                                                  (- length index))))
+                            (set! index (+ index (c-write fd
+                                                          bv
+                                                          index
+                                                          (- length index))))
                             (if (< index length)
                                 'more
                                 #f))
@@ -1034,38 +1188,174 @@ implementation of await-put-string!:
 ```
 
 ***
-`(await-put-string! await resume [loop] port text)`
+`(await-put-bytevector! await resume [loop] port bv)`
 
 This is a convenience procedure for use in an event loop, which will
-start a write watch on 'port' for writing a string to the port.  It
-calls 'await' while waiting for output to become available.  Provided
-'port' is a non-blocking port, the event loop will not be blocked by
-this procedure even if only individual characters can be written at
-any one time.  It is intended to be called in a waitable procedure
-invoked by a-sync, and this procedure is implemented using
-a-sync-write-watch!.  The 'loop' argument is optional: this procedure
-operates on the event loop passed in as an argument, or if none is
-passed (or #f is passed), on the default event loop.
+start a write watch on 'port' for writing the contents of a bytevector
+'bv' to the port.  It calls 'await' while waiting for output to become
+available.  Provided 'port' is a non-blocking port, the event loop
+will not be blocked by this procedure even if only individual bytes
+can be written at any one time.  It is intended to be called in a
+waitable procedure invoked by a-sync, and this procedure is
+implemented using a-sync-write-watch!.  The 'loop' argument is
+optional: this procedure operates on the event loop passed in as an
+argument, or if none is passed (or #f is passed), on the default event
+loop.
 
-'port' must be non-blocking (say by applying set-port-nonblocking! to
-the port), or this procedure may block the event loop when writing.
-In addition, it should be unbuffered (say by applying the
-set-textual-port-output-size! procedure to the port with a value of
-0), or any buffer flushing operation may also block.
+'port' must be a non-blocking port, and may be a binary port or a
+textual port.  It should be unbuffered for output (say by applying the
+set-binary-port-output-size! or set-textual-port-output-size!
+procedure to the port with a value of 0).  Having buffering on for
+input ports is generally desirable, but this leads to a complication
+with input-output ports for non-seekable devices (say for sockets)
+constructed with 'open-fd-input/output-port' with input buffering on,
+because if a read on the port were to be followed by a write (which
+includes a flush), an exception will occur when attempting a seek when
+moving from reading to writing.  (Seeking when moving from reading to
+writing is necessary for buffered input-output ports for seekable
+files, but not for ports for files, such as sockets, which have no
+file position pointer and so are not seekable.)  In addition chez
+scheme does not in fact fully implement no buffering on textual ports,
+probably in order to support multi-byte encodings.
+
+To deal with this, this procedure by-passes the port's output buffer
+and sends the output to the underlying file descriptor directly.
+Accordingly, if using a binary port constructed by
+'open-fd-input/output-port' which has had buffering on, or if using a
+textual port constructed by that procedure with or without buffering,
+and the port has previously been used for output by a procedure other
+than c-write or an await-put* procedure, the following approach should
+be adopted: (i) the port should be drained of input and any bytes
+drained dealt with appropriately, (ii) the 'clear-input-port'
+procedure should be applied to the port to reset input buffer
+pointers, and (iii) anything in the output buffer should then be
+flushed.  Thereafter the await-get*, c-write and await-put* procedures
+may be used for the port.  If using a binary port constructed by
+'open-fd-output-port' with buffering on or a textual port constructed
+by that procedure with or without buffering, and the port has
+previously been used for output by a procedure other than c-write or
+an await-put* procedure, then it should be flushed before this
+procedure is called.
+
+This procedure will raise a &serious exception if passed a regular
+file with a file position pointer: there should be no need to use this
+procedure with regular files, because they cannot normally block on
+write and are always signalled as ready.
 
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
-setting up (that is, before the first call to 'await' is made),
-which shouldn't happen unless memory is exhausted.  Subsequent
-exceptions (say, because of port errors) will propagate out of
-event-loop-run!.
+setting up (that is, before the first call to 'await' is made), which
+shouldn't happen unless memory is exhausted or a regular file is
+passed to this procedure.  Subsequent exceptions (say, because of port
+or conversion errors) will propagate out of event-loop-run!.
+
+This procedure is first available in version 0.8 of this library.
+
+An example of the use of await-put-string!, which is implemented using
+this procedure, can be found in the example-socket.ss file in the docs
+directory.
+
+***
+`(await-put-string! await resume [loop] port text)`
+
+This is a convenience procedure for use in an event loop, which will
+start a write watch on 'port' for writing a string 'text' to the port.
+It calls 'await' while waiting for output to become available.
+Provided 'port' is a non-blocking port, the event loop will not be
+blocked by this procedure even if only individual characters or part
+characters can be written at any one time.  It is intended to be
+called in a waitable procedure invoked by a-sync, and this procedure
+is implemented using await-put-bytevector!.  The 'loop' argument is
+optional: this procedure operates on the event loop passed in as an
+argument, or if none is passed (or #f is passed), on the default event
+loop.
+
+'port' must be a non-blocking textual port.  It should be unbuffered
+for output (say by applying the set-textual-port-output-size!
+procedure to the port with a value of 0), but if using a port
+constructed with 'open-fd-output-port' or 'open-fd-input/output-port',
+chez scheme does not in fact fully implement no buffering on textual
+ports, probably in order to support multi-byte encodings.  As
+explained in relation to await-put-bytevector!, this means that if a
+read were to be followed by a write (which includes a flush) on a
+textual port constructed by 'open-fd-input/output-port' for a
+non-seekable device, an exception will occur when attempting a seek
+when moving from reading to writing.  (Seeking when moving from
+reading to writing is necessary for buffered input-output ports for
+seekable files, but not for ports for files, such as sockets, which
+have no file position pointer and so are not seekable.)
+
+To deal with this, this procedure by-passes the port's output buffer
+and sends the output to the underlying file descriptor directly.
+Accordingly, if using a port for a socket constructed by
+'open-fd-input/output-port' which has previously been used for output
+by a procedure other than c-write or an await-put* procedure, the
+following approach should be adopted: (i) the port should be drained
+of input and any characters drained dealt with appropriately, (ii) the
+'clear-input-port' procedure should be applied to the port to reset
+input buffer pointers, and (iii) anything in the output buffer should
+then be flushed.  Thereafter the await-get*, c-write and await-put*
+procedures may be used for the port.  If using a port constructed by
+'open-fd-output-port' which has previously been used for output by a
+procedure other than c-write or an await-put* procedure, then it
+should be flushed before this procedure is called.
+
+This procedure will raise a &serious exception if passed a regular
+file with a file position pointer: there should be no need to use this
+procedure with regular files, because they cannot normally block on
+write and are always signalled as ready.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the event loop runs.
+
+Exceptions may propagate out of this procedure if they arise while
+setting up (that is, before the first call to 'await' is made), which
+shouldn't happen unless memory is exhausted or a regular file is
+passed to this procedure.  Subsequent exceptions (say, because of port
+or conversion errors) will propagate out of event-loop-run!.
 
 This procedure is first available in version 0.7 of this library.
 
 An example of the use of this procedure can be found in the
 example-socket.ss file in the docs directory.
+
+***
+`(c-write fd bv begin count)`
+
+This procedure is used by await-put-bytevector! (and so by
+await-put-string!) and is exported by event-loop.ss so that it can be
+used by other asynchronous procedures.  It makes a block write
+directly to output, bypassing any output buffers, using unix write.
+It is intended for use with asynchronous procedures which must not
+block and must write immediately without requiring a subsequent flush
+to do so (chez scheme's textual ports always implement some buffering
+and will not write without a flush, irrespective of their buffering
+status on construction).
+
+This procedure provides a 'begin' parameter indicating the start of
+the sequence of bytes to be written, as an index.  'fd' is the file
+descriptor of the device to be written to, and it should be
+non-blocking (say, 'fd' is derived from a port to which
+set-port-nonblocking! has been applied with an argument of #t).  'bv'
+is a bytevector containing the bytes to be written.  'count' is the
+maximum number of bytes to be written.  Because this procedure is
+intended for use with non-blocking ports, it may write less than
+'count' bytes: only the number of bytes available to the device to be
+written to will be written at any one time.  The sum of 'begin' and
+'count' must not be more than the length of the bytevector.  The use
+of a separate 'begin' index enables the same bytevector to be written
+from repeatedly until all of it has been sent.
+
+Provided 'fd' is non-blocking, this procedure returns immediately with
+the number of bytes written (so 0 is returned if the file descriptor
+is not available for writing because the device is full).  On a write
+error other than EAGAIN, EWOULDBLOCK or EINTR, a &serious exception is
+raised which will give the errno number as an irritant.  EINTR is
+handled internally and is not an error.
+
+This procedure is first available in version 0.8 of this library.
 
 ***
 `(make-pipe [read-buffer-mode [write-buffer-mode [transcoder]]])`
