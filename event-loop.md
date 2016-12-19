@@ -1297,8 +1297,8 @@ or conversion errors) will propagate out of event-loop-run!.
 This procedure is first available in version 0.8 of this library.
 
 An example of the use of await-put-string!, which is implemented using
-this procedure, can be found in the example-socket.ss file in the docs
-directory.
+this procedure, can be found in the example-client.ss and
+example-server.ss files in the docs directory.
 
 ***
 `(await-put-string! await resume [loop] port text)`
@@ -1362,7 +1362,7 @@ or conversion errors) will propagate out of event-loop-run!.
 This procedure is first available in version 0.7 of this library.
 
 An example of the use of this procedure can be found in the
-example-socket.ss file in the docs directory.
+example-client.ss and example-server.ss files in the docs directory.
 
 ***
 `(c-write fd bv begin count)`
@@ -1418,3 +1418,13 @@ The ports are initially in blocking mode - use set-blocking-mode! to
 change this if wanted.
 
 Setting a buffer mode of 'none' is ineffective for textual ports.
+
+***
+
+Additional `await-connect-to-ipv4-host!`,
+`await-connect-to-ipv6-host!`, `await-accept-ipv4-connection!` and
+`await-accept-ipv6-connection!` procedures are provided by the
+chez-simple-sockets package at
+https://github.com/ChrisVine/chez-simple-sockets .  Examples of their
+use are in the example-client.ss and example-server.ss files in the
+docs directory.
