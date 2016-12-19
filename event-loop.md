@@ -1267,18 +1267,18 @@ Accordingly, if using a binary port constructed by
 'open-fd-input/output-port' which has had buffering on, or if using a
 textual port constructed by that procedure with or without buffering,
 and the port has previously been used for output by a procedure other
-than c-write or an await-put* procedure, the following approach should
-be adopted: (i) the port should be drained of input and any bytes
-drained dealt with appropriately, (ii) the 'clear-input-port'
+than c-write or an await-put\* procedure, the following approach
+should be adopted: (i) the port should be drained of input and any
+bytes drained dealt with appropriately, (ii) the 'clear-input-port'
 procedure should be applied to the port to reset input buffer
 pointers, and (iii) anything in the output buffer should then be
-flushed.  Thereafter the await-get*, c-write and await-put* procedures
-may be used for the port.  If using a binary port constructed by
-'open-fd-output-port' with buffering on or a textual port constructed
-by that procedure with or without buffering, and the port has
-previously been used for output by a procedure other than c-write or
-an await-put* procedure, then it should be flushed before this
-procedure is called.
+flushed.  Thereafter the await-get\*, c-write and await-put\*
+procedures may be used for the port.  If using a binary port
+constructed by 'open-fd-output-port' with buffering on or a textual
+port constructed by that procedure with or without buffering, and the
+port has previously been used for output by a procedure other than
+c-write or an await-put* procedure, then it should be flushed before
+this procedure is called.
 
 This procedure will raise a &serious exception if passed a regular
 file with a file position pointer: there should be no need to use this
@@ -1334,12 +1334,12 @@ To deal with this, this procedure by-passes the port's output buffer
 and sends the output to the underlying file descriptor directly.
 Accordingly, if using a port for a socket constructed by
 'open-fd-input/output-port' which has previously been used for output
-by a procedure other than c-write or an await-put* procedure, the
+by a procedure other than c-write or an await-put\* procedure, the
 following approach should be adopted: (i) the port should be drained
 of input and any characters drained dealt with appropriately, (ii) the
 'clear-input-port' procedure should be applied to the port to reset
 input buffer pointers, and (iii) anything in the output buffer should
-then be flushed.  Thereafter the await-get*, c-write and await-put*
+then be flushed.  Thereafter the await-get\*, c-write and await-put\*
 procedures may be used for the port.  If using a port constructed by
 'open-fd-output-port' which has previously been used for output by a
 procedure other than c-write or an await-put* procedure, then it
