@@ -1311,7 +1311,7 @@ waitable procedure.  This procedure is mainly intended as something
 from which higher-level asynchronous file operations can be
 constructed.  The 'loop' argument is optional: this procedure operates
 on the event loop passed in as an argument, or if none is passed (or
-#f is passed), on the default event loop
+\#f is passed), on the default event loop
 
 The documentation on the event-loop-add-write-watch! procedure
 explains why this procedure generally works best with an unbuffered or
