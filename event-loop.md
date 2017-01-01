@@ -951,8 +951,15 @@ thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), which
-shouldn't happen unless memory is exhausted.  Subsequent exceptions
-(say, because of port errors) will propagate out of event-loop-run!.
+shouldn't happen unless memory is exhausted.  With versions of this
+library before 0.11, any exceptions because of read errors would
+propagate out of event-loop-run! and could not be caught locally.
+Having read errors interfering with anything using the event loop in
+this way was not a good approach, so from version 0.11 of this library
+all read exceptions will propagate in the first instance out of this
+procedure so that they may be caught locally, say by putting a 'try'
+block around the call to this procedure, and only out of
+event-loop-run! if not caught in that way.
 
 Here is an example of the use of await-getline!:
 
@@ -1009,10 +1016,17 @@ thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), which
-shouldn't happen unless memory is exhausted.  Subsequent exceptions
-(say, because of port errors) will propagate out of event-loop-run!.
-Exceptions raised by 'proc', if not caught locally, will also
-propagate out of event-loop-run!.
+shouldn't happen unless memory is exhausted.  With versions of this
+library before 0.11, any exceptions because of read errors would
+propagate out of event-loop-run! and could not be caught locally.
+Having read errors interfering with anything using the event loop in
+this way was not a good approach, so from version 0.11 of this library
+all read exceptions will propagate in the first instance out of this
+procedure so that they may be caught locally, say by putting a 'try'
+block around the call to this procedure, and only out of
+event-loop-run! if not caught in that way.  Exceptions raised by
+'proc', if not caught locally, will also propagate out of
+event-loop-run!.
 
 If a continuable exception propagates out of this procedure, it will
 be converted into a non-continuable one (continuable exceptions are
@@ -1085,10 +1099,17 @@ thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), which
-shouldn't happen unless memory is exhausted.  Subsequent exceptions
-(say, because of port errors) will propagate out of event-loop-run!.
-Exceptions raised by 'proc', if not caught locally, will also
-propagate out of event-loop-run!.
+shouldn't happen unless memory is exhausted.  With versions of this
+library before 0.11, any exceptions because of read errors would
+propagate out of event-loop-run! and could not be caught locally.
+Having read errors interfering with anything using the event loop in
+this way was not a good approach, so from version 0.11 of this library
+all read exceptions will propagate in the first instance out of this
+procedure so that they may be caught locally, say by putting a 'try'
+block around the call to this procedure, and only out of
+event-loop-run! if not caught in that way.  Exceptions raised by
+'proc', if not caught locally, will also propagate out of
+event-loop-run!.
 
 If a continuable exception propagates out of this procedure, it will
 be converted into a non-continuable one (continuable exceptions are
@@ -1156,8 +1177,15 @@ thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), which
-shouldn't happen unless memory is exhausted.  Subsequent exceptions
-(say, because of port errors) will propagate out of event-loop-run!.
+shouldn't happen unless memory is exhausted.  With versions of this
+library before 0.11, any exceptions because of read errors would
+propagate out of event-loop-run! and could not be caught locally.
+Having read errors interfering with anything using the event loop in
+this way was not a good approach, so from version 0.11 of this library
+all read exceptions will propagate in the first instance out of this
+procedure so that they may be caught locally, say by putting a 'try'
+block around the call to this procedure, and only out of
+event-loop-run! if not caught in that way.
 
 This procedure is first available in version 0.8 of this library.
 
@@ -1212,10 +1240,17 @@ thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), which
-shouldn't happen unless memory is exhausted.  Subsequent exceptions
-(say, because of port errors) will propagate out of event-loop-run!.
-Exceptions raised by 'proc', if not caught locally, will also
-propagate out of event-loop-run!.
+shouldn't happen unless memory is exhausted.  With versions of this
+library before 0.11, any exceptions because of read errors would
+propagate out of event-loop-run! and could not be caught locally.
+Having read errors interfering with anything using the event loop in
+this way was not a good approach, so from version 0.11 of this library
+all read exceptions will propagate in the first instance out of this
+procedure so that they may be caught locally, say by putting a 'try'
+block around the call to this procedure, and only out of
+event-loop-run! if not caught in that way.  Exceptions raised by
+'proc', if not caught locally, will also propagate out of
+event-loop-run!.
 
 If a continuable exception propagates out of this procedure, it will
 be converted into a non-continuable one (continuable exceptions are
@@ -1282,10 +1317,17 @@ thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), which
-shouldn't happen unless memory is exhausted.  Subsequent exceptions
-(say, because of port errors) will propagate out of event-loop-run!.
-Exceptions raised by 'proc', if not caught locally, will also
-propagate out of event-loop-run!.
+shouldn't happen unless memory is exhausted.  With versions of this
+library before 0.11, any exceptions because of read errors would
+propagate out of event-loop-run! and could not be caught locally.
+Having read errors interfering with anything using the event loop in
+this way was not a good approach, so from version 0.11 of this library
+all read exceptions will propagate in the first instance out of this
+procedure so that they may be caught locally, say by putting a 'try'
+block around the call to this procedure, and only out of
+event-loop-run! if not caught in that way.  Exceptions raised by
+'proc', if not caught locally, will also propagate out of
+event-loop-run!.
 
 If a continuable exception propagates out of this procedure, it will
 be converted into a non-continuable one (continuable exceptions are
@@ -1407,8 +1449,9 @@ port has previously been used for output by a procedure other than
 c-write or an await-put* procedure, then it should be flushed before
 this procedure is called.
 
-This procedure will raise a &serious exception if passed a regular
-file with a file position pointer: there should be no need to use this
+This procedure will raise a &i/o-write-error exception if passed a
+regular file with a file position pointer (prior to version 0.11 a
+&serious exception was raised): there should be no need to use this
 procedure with regular files, because they cannot normally block on
 write and are always signalled as ready.
 
@@ -1417,10 +1460,31 @@ thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), say
-because a regular file is passed to this procedure or write errors
-occur on the first attempt to write to the port.  Subsequent
-exceptions (say, because of subsequent port errors) will propagate out
-of event-loop-run!.
+because a regular file is passed to this procedure, memory is
+exhausted or a write exception is encountered.  With versions of this
+library before 0.11, any exceptions because of write errors after the
+first write would propagate out of event-loop-run! and could not be
+caught locally.  Having write exceptions (say, because of EPIPE)
+interfering with anything using the event loop in this way was not a
+good approach, so from version 0.11 of this library all write
+exceptions will propagate in the first instance out of this procedure
+so that they may be caught locally, say by putting a 'try' block
+around the call to this procedure.
+
+Here is how EPIPE might be tested for, using the 'try' form from the
+[[(a-sync try)|try]] library file (with linux and BSDs,
+the value of EPIPE is 32):
+
+```scheme
+(set-default-event-loop!) ;; if none has yet been set
+(a-sync (lambda (await resume)
+	  (try (await-put-bytevector! await resume port bv)
+	       (except c
+		       [(and (irritants-condition? c)
+			     (= (cadr (condition-irritants c)) 32))
+			... do something to cater for EPIPE ...]))))
+(event-loop-run!)
+```
 
 This procedure is first available in version 0.8 of this library.
 
@@ -1473,8 +1537,9 @@ procedures may be used for the port.  If using a port constructed by
 procedure other than c-write or an await-put* procedure, then it
 should be flushed before this procedure is called.
 
-This procedure will raise a &serious exception if passed a regular
-file with a file position pointer: there should be no need to use this
+This procedure will raise a &i/o-write-error exception if passed a
+regular file with a file position pointer (prior to version 0.11 a
+&serious exception was raised): there should be no need to use this
 procedure with regular files, because they cannot normally block on
 write and are always signalled as ready.
 
@@ -1483,10 +1548,32 @@ thread as that in which the event loop runs.
 
 Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the first call to 'await' is made), say
-because a conversion error is encountered, a regular file is passed to
-this procedure or write errors occur on the first attempt to write to
-the port.  Subsequent exceptions (say, because of subsequent port
-errors) will propagate out of event-loop-run!.
+because a regular file is passed to this procedure, memory is
+exhausted, a conversion error arises or a write exception is
+encountered.  With versions of this library before 0.11, any
+exceptions because of write errors after the first write would
+propagate out of event-loop-run! and could not be caught locally.
+Having write exceptions (say, because of EPIPE) interfering with
+anything using the event loop in this way was not a good approach, so
+from version 0.11 of this library all write exceptions will propagate
+in the first instance out of this procedure so that they may be caught
+locally, say by putting a 'try' block around the call to this
+procedure.
+
+Here is how EPIPE might be tested for, using the 'try' form from the
+[[(a-sync try)|try]] library file (with linux and BSDs, the value of
+EPIPE is 32):
+
+```scheme
+(set-default-event-loop!) ;; if none has yet been set
+(a-sync (lambda (await resume)
+	  (try (await-put-string! await resume port "test")
+	       (except c
+		       [(and (irritants-condition? c)
+			     (= (cadr (condition-irritants c)) 32))
+			... do something to cater for EPIPE ...]))))
+(event-loop-run!)
+```
 
 This procedure is first available in version 0.7 of this library.
 
@@ -1523,8 +1610,9 @@ from repeatedly until all of it has been sent.
 Provided 'fd' is non-blocking, this procedure returns immediately with
 the number of bytes written (so 0 is returned if the file descriptor
 is not available for writing because the device is full).  On a write
-error other than EAGAIN, EWOULDBLOCK or EINTR, a &serious exception is
-raised which will give the errno number as an irritant.  EINTR is
+error other than EAGAIN, EWOULDBLOCK or EINTR, a &i/o-write-error
+exception is raised which will give the errno number as an irritant
+(prior to version 0.11 a &serious exception was raised).  EINTR is
 handled internally and is not an error.
 
 This procedure is first available in version 0.8 of this library.
