@@ -395,8 +395,7 @@ event loop runs (as the case may be).
 This procedure acts as a form of channel through which two different
 event loops may communicate.  It also offers a means by which a master
 event loop (the waiter or default event loop) may allocate work to
-worker event loops for execution.  It would be nice to have a pool of
-worker event loops for the purpose, but that is a work for the future.
+worker event loops for execution.
 
 Depending on the circumstances, it may be desirable to provide
 throttling arguments when constructing the 'worker' event loop, in
@@ -636,8 +635,7 @@ This procedure acts, with await-task-in-event-loop!, as a form of
 channel through which two different event loops may communicate.  It
 also offers a means by which a master event loop (the waiter or
 default event loop) may allocate work to worker event loops for
-execution.  It would be nice to have a pool of worker event loops for
-the purpose, but that is a work for the future.
+execution.
 
 Depending on the circumstances, it may be desirable to provide
 throttling arguments when constructing the 'worker' event loop, in
@@ -1647,4 +1645,6 @@ Additional `await-connect-to-ipv4-host!`,
 chez-simple-sockets package at
 https://github.com/ChrisVine/chez-simple-sockets .  Examples of their
 use are in the example-client.ss and example-server.ss files in the
-docs directory.
+docs directory.  The [[(a-sync thread-pool)|thread pool]] library file
+in this package also provides `await-task-in-thread-pool` and
+`await-generator-in-thread-pool` procedures.
