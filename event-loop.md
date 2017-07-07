@@ -125,9 +125,12 @@ the event loop passed in as an argument, or if none is passed (or #f
 is passed) it starts the default event loop.  The event loop will run
 in the thread which calls this procedure.  If this procedure has
 returned, including after a call to event-loop-quit!, this procedure
-may be called again to restart the event loop.
+may be called again to restart the event loop provided
+event-loop-close! has not been applied to the loop.  If
+event-loop-close! has previously been invoked, this procedure will
+raise a &violation exception.
 
-If a callback throws, or something else throws in the implementation,
+If something else throws in the implementation or a callback throws,
 then this procedure will clean up the event loop as if
 event-loop-quit! had been called, and the exception will be rethrown
 out of this procedure.  This means that if there are continuable
@@ -162,7 +165,7 @@ to this watch should usually exhaust the buffer by looping on
 char-ready? or input-port-ready?, or by using chez scheme's various
 multi-byte/character reading procedures on non-blocking ports).
 
-This procedure should not throw an exception unless memory is
+This procedure should not raise an exception unless memory is
 exhausted.
 
 ***
@@ -205,7 +208,7 @@ set-textual-port-output-size! procedure to the port with a value of
 0), or with ports which have been set non-blocking so that a partial
 write is possible without blocking the writer.
 
-This procedure should not throw an exception unless memory is
+This procedure should not raise an exception unless memory is
 exhausted.
 
 ***
@@ -219,6 +222,9 @@ any thread may remove a watch.  A file descriptor and a port with
 the same underlying file descriptor compare equal for the purposes of
 removal.
 
+This procedure should not raise an exception unless memory is
+exhausted.
+
 ***
 `(event-loop-remove-write-watch! file [loop])`
 
@@ -229,6 +235,9 @@ file argument may be a port or a file descriptor.  This is thread safe -
 any thread may remove a watch.  A file descriptor and a port with
 the same underlying file descriptor compare equal for the purposes of
 removal.
+
+This procedure should not raise an exception unless memory is
+exhausted.
 
 ***
 `(event-post! action [loop])`
@@ -243,7 +252,7 @@ the order in which they were posted.  If an event is posted from a
 worker thread, it will normally be necessary to call event-loop-block!
 beforehand.
 
-This procedure should not throw an exception unless memory is
+This procedure should not raise an exception unless memory is
 exhausted.  If the 'action' callback throws, and the exception is not
 caught locally, it will propagate out of event-loop-run!.
 
@@ -264,7 +273,7 @@ This procedure returns a tag symbol to which timeout-remove! can be
 applied.  It may be called by any thread, and the timeout callback
 will execute in the event loop thread.
 
-This procedure should not throw an exception unless memory is
+This procedure should not raise an exception unless memory is
 exhausted.  If the 'action' callback throws, and the exception is not
 caught locally, it will propagate out of event-loop-run!.
 
@@ -275,6 +284,9 @@ The 'loop' (event loop) argument is optional.  This procedure stops
 the timeout with the given tag from executing in the event loop passed
 in as an argument, or if none is passed (or #f is passed), in the
 default event loop.  It may be called by any thread.
+
+This procedure should not raise an exception unless memory is
+exhausted.
 
 ***
 `(event-loop-tasks [loop])`
@@ -339,6 +351,41 @@ This procedure should not raise an exception unless memory is
 exhausted.
 
 ***
+`(event-loop-close! [loop])`
+
+This procedure closes an event loop.  Like event-loop-quit!, if the
+loop is still running it causes the event loop to unblock, and any
+file watches or events remaining in the event loop will be discarded.
+However, unlike event-loop-quit!, it also closes the internal event
+pipe ports, and any subsequent application of event-loop-run! to the
+event loop will cause a &violation exception to be raised.
+
+You might want to call this procedure to ensure that, after an event
+loop in a local scope has been finished with, the two internal event
+pipe file descriptors used by the loop are released to the operating
+system in advance of the garbage collector being called on it when it
+becomes inaccessible.
+
+This is thread safe - any thread may call this procedure, including
+any callback or task running on the event loop.  The 'loop' argument
+is optional: this procedure operates on the event loop passed in as an
+argument, or if none is passed (or #f is passed), on the default event
+loop.
+
+Note that the discarding of file watches and unexecuted events
+remaining in the event loop means that if one of the helper await-*
+procedures provided by this library has been called but has not yet
+returned, it may fail to complete, as its continuation may disappear -
+it will be as if the a-sync block concerned had come to an end.  It
+may therefore be best only to call this procedure on an event loop
+after all such await-* procedures which are executing have returned.
+
+This procedure should not raise an exception unless memory is
+exhausted.
+
+This procedure is first available in version 0.17 of this library.
+
+***
 `(await-task-in-thread! await resume [loop] thunk [handler])`
 
 The loop and handler arguments are optional.  The procedure will run
@@ -371,7 +418,7 @@ Exceptions may propagate out of this procedure if they arise while
 setting up (that is, before the worker thread starts), which shouldn't
 happen unless memory is exhausted or pthread has run out of resources.
 Exceptions arising during execution of the task, if not caught by a
-handler procedure, will terminate the program.  Exceptions thrown by
+handler procedure, will terminate the program.  Exceptions raised by
 the handler procedure will propagate out of event-loop-run!.
 
 Here is an example of the use of await-task-in-thread!:
@@ -669,7 +716,7 @@ of the generator, if not caught locally, will propagate out of the
 event-loop-run! procedure called for the 'worker' event loop.
 Exceptions arising during the execution of 'proc', if not caught
 locally, will propagate out of the event-loop-run! procedure called
-for the 'waiter' or default event loop (as the case may be).
+for the 'waiter' or default event loop, as the case may be.
 
 This procedure is first available in version 0.6 of this library.
 
@@ -830,7 +877,7 @@ Calling this procedure is equivalent to calling await-timeout! with a
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
 
-This procedure should not throw any exceptions unless memory is
+This procedure should not raise any exceptions unless memory is
 exhausted.
 
 This procedure is first available in version 0.9 of this library.
@@ -1380,9 +1427,9 @@ Because this procedure takes a 'resume' argument derived from the
 a-sync procedure, it must (like the a-sync procedure) in practice be
 called in the same thread as that in which the event loop runs.
 
-This procedure should not throw an exception unless memory is
-exhausted.  If 'proc' throws, say because of port errors, and the
-exception is not caught locally, it will propagate out of
+This procedure should not raise an exception unless memory is
+exhausted.  If 'proc' raises an exception, say because of port errors,
+and the exception is not caught locally, it will propagate out of
 event-loop-run!.
 
 As an example of how to use a-sync-write-watch!, here is the
