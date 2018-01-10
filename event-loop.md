@@ -34,20 +34,20 @@ await-put-bytevector! and await-put-string! procedures.
 
 Where a file watch on a file descriptor or port has been added with
 event-loop-add-read-watch! or event-loop-add-write-watch!, the event
-loop should be treated as owning the status of the port concerned
-until it has subsequently been removed with
-event-loop-remove-read-watch! or event-loop-remove-write-watch!.  This
-is because, if the port concerned is closed (say by calling
-close-port, close-input-port or close-output-port) before its watch
-has been removed from the event loop, and the underlying file
-descriptor value is then reused by the operating system, there may be
-a phantom watch on the new descriptor with an associated attempted
-read or write on a closed port.  Also note that if a worker thread
-other than the event loop thread removes the watch and immediately
-follows it with a close of the port concerned, the file watch callback
-may be called once in consequence, so in such a case either the
-callback should be ready to handle a possibly closed port or the
-worker thread should post the closing as an event using event-post!.
+loop should be treated as owning the port concerned until it has
+subsequently been removed with event-loop-remove-read-watch! or
+event-loop-remove-write-watch!.  This is because, if the port
+concerned is closed (say by calling close-port, close-input-port or
+close-output-port) before its watch has been removed from the event
+loop, and the underlying file descriptor value is then reused by the
+operating system, there may be a phantom watch on the new descriptor
+with an associated attempted read or write on a closed port.  Also
+note that, where a watch on a port has just been removed, it is
+usually undesirable to close the port in a different thread than the
+event loop thread because there is no easy way of synchronizing the
+threads at that point.  If it is necessary for a worker thread to
+close a port after removing the watch, one approach is for the thread
+to post the closing as an event using event-post!.
 
 This library file provides the following procedures:
 
@@ -129,6 +129,10 @@ may be called again to restart the event loop provided
 event-loop-close! has not been applied to the loop.  If
 event-loop-close! has previously been invoked, this procedure will
 raise a &violation exception.
+
+From version 0.18, this procedure will also raise a &violation
+exception if it is applied to an event loop which is currently running
+(prior to version 0.18, doing so would fail in a less helpful way).
 
 If something else throws in the implementation or a callback throws,
 then this procedure will clean up the event loop as if
