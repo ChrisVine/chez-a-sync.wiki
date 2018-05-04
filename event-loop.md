@@ -1715,8 +1715,9 @@ Setting a buffer mode of 'none' is ineffective for textual ports.
 ***
 
 Additional `await-connect-to-ipv4-host!`,
-`await-connect-to-ipv6-host!`, `await-accept-ipv4-connection!` and
-`await-accept-ipv6-connection!` procedures are provided by the
+`await-connect-to-ipv6-host!`, `await-connect-to-unix-host!`,
+`await-accept-ipv4-connection!`, `await-accept-ipv6-connection!` and
+`await-accept-unix-connection` procedures are provided by the
 chez-simple-sockets package at
 https://github.com/ChrisVine/chez-simple-sockets .  Examples of their
 use are in the example-client.ss and example-server.ss files in the
