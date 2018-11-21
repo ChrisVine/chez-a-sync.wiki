@@ -1707,10 +1707,24 @@ raised.  The buffer mode arguments are optional (if not specified the
 read port will be block buffered and the write port will be
 unbuffered).  The transcoder argument is also optional: if provided
 the ports will be textual ports, otherwise they will be binary ports.
-The ports are initially in blocking mode - use set-blocking-mode! to
-change this if wanted.
+The ports are initially in blocking mode - use set-port-nonblocking!
+to change this if wanted.  They also initially do not have FD_CLOEXEC
+set: use set-cloexec! below to change that.
 
 Setting a buffer mode of 'none' is ineffective for textual ports.
+
+***
+`(set-cloexec! port)`
+
+This procedure sets FD_CLOEXEC on the file descriptor underlying
+'port'.  It is mainly intended for use with pipes returned by
+make-pipe, but can be used with any port.  It is used internally by
+the event-loop implementation, and is exported (along with make-pipe)
+as part of the event-loop library in case it is useful to users.  It
+returns an unspecified value - it will always succeed unless 'port'
+has been closed.
+
+This procedure is first available in version 0.20 of this library.
 
 ***
 
