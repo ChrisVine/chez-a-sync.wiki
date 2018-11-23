@@ -238,6 +238,7 @@ or this, to loop asynchronously with a series of results:
 
 ```scheme
 (set-default-event-loop!) ;; if none has yet been set
+(event-loop-block! #t) ;; worker thread in operation
 (a-sync (lambda (await resume)
           ;; executing task in event loop thread
           (let loop ([count 0])
@@ -267,7 +268,6 @@ or this, to loop asynchronously with a series of results:
                 (display res)(newline)
                 (loop))))
           (event-loop-block! #f)))
-(event-loop-block! #t) ;; worker thread in operation
 (event-loop-run!)
 ```
 
@@ -316,6 +316,7 @@ or this, to loop asynchronously with a series of results:
 
 ```scheme
 (set-default-event-loop!) ;; if none has yet been set
+(event-loop-block! #t) ;; worker thread in operation
 (a-sync (lambda (await resume)
           (await-generator! await resume
                             (lambda (yield)
@@ -336,7 +337,6 @@ or this, to loop asynchronously with a series of results:
                                         (display val)
                                         (newline)))
           (event-loop-block! #f)))
-(event-loop-block! #t) ;; worker thread in operation
 (event-loop-run!)
 ```
 
@@ -376,6 +376,7 @@ or this, to loop asynchronously with a series of results:
 
 ```scheme
 (set-default-event-loop!) ;; if none has yet been set
+(event-loop-block! #t) ;; worker thread in operation
 (compose-a-sync ()
                 (await-generator! (lambda (yield)
                                     (let loop ([count 0])
@@ -394,7 +395,6 @@ or this, to loop asynchronously with a series of results:
                                               (display val)
                                               (newline)))
                 ((no-await (event-loop-block! #f))))
-(event-loop-block! #t) ;; worker thread in operation
 (event-loop-run!)
 ```
 
